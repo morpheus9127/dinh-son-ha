@@ -1,0 +1,144 @@
+# Cổng bảo vệ riêng của dự án, chạy cạnh ci.yml của repo gốc.
+# Biến repo (Settings > Secrets and variables > Actions > Variables):
+#   CHE_DO_GIAY_PHEP = bao-cao (giai đoạn kiểm kê) | chan (sau việc số 7, mặc định)
+#   BAT_TAT_DINH     = 1 khi đã có lệnh test phát lại sau cổng kỹ thuật
+#   BAT_E2E_MOBILE   = 1 khi đã có Playwright project "mobile" và "desktop"
+# Nhãn bắt buộc trên mọi PR: đúng một trong muc:A, muc:B, muc:C (xem AGENTS.md).
+name: bao-ve-du-an
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  soat-giay-phep:
+    name: Soát giấy phép và tài sản
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Soát
+        env:
+          CHE_DO_GIAY_PHEP: ${{ vars.CHE_DO_GIAY_PHEP }}
+        run: |
+          if [ "$CHE_DO_GIAY_PHEP" = "bao-cao" ]; then
+            node scripts/soat-giay-phep.mjs --bao-cao
+          else
+            node scripts/soat-giay-phep.mjs
+          fi
+
+  vung-sua:
+    name: Kiểm vùng sửa theo tác tử
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: So vùng sửa với tiền tố nhánh
+        shell: bash
+        env:
+          NHANH: ${{ github.head_ref }}
+          GOC: ${{ github.base_ref }}
+          NHAN: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          case ",$NHAN," in *,vung:chung,*) echo "Có nhãn vung:chung."; exit 0;; esac
+          git diff --no-renames --name-only -z "origin/$GOC"...HEAD | {
+            LOI=0
+            while IFS= read -r -d '' F; do
+              case "$F" in
+                apps/web/app/*/workers/*|apps/web/app/*/providers/utils/*|apps/web/app/utils/workers.ts|apps/web/app/'(game)'/hooks/use-api-worker.ts|apps/web/app/instrumentation/*|apps/web/app/middleware/client-session-middleware.ts)
+                  CHU=codex;;
+                packages/*|apps/remote-api/*|apps/web/scripts/*|apps/web/vite.config.ts|apps/web/react-router.config.ts|apps/web/netlify.toml|scripts/*|plugins/*|netlify/*|patches/*|.github/*|.agents/*|.codex/*|AGENTS.md|package.json|*/package.json|package-lock.json|.npmrc|biome.json|.oxlintrc.json|tsconfig.json|turbo.jsonc|lefthook.yml)
+                  CHU=codex;;
+                apps/web/app/*|apps/web/public/*|apps/web/i18next.config.ts)
+                  CHU=antigravity;;
+                *) CHU=;;
+              esac
+              case "$NHANH:$CHU" in
+                ag/*:codex|cx/*:antigravity|chore/quy-trinh:antigravity)
+                  echo "::error file=$F::Sửa ngoài vùng của tác tử"
+                  LOI=1;;
+              esac
+            done
+            exit "$LOI"
+          }
+
+  muc-rui-ro:
+    name: Kiểm mức rủi ro
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: So nhãn muc:A/B/C với tệp bị sửa
+        shell: bash
+        env:
+          GOC: ${{ github.base_ref }}
+          NHAN: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          DEM=$(echo "$NHAN" | tr ',' '\n' | grep -c '^muc:[ABC]$' || true)
+          if [ "$DEM" != "1" ]; then echo "::error::PR phải có đúng một nhãn muc:A, muc:B hoặc muc:C"; exit 1; fi
+          GAN=$(echo "$NHAN" | tr ',' '\n' | grep '^muc:[ABC]$' | cut -d: -f2)
+          git diff --name-status --no-renames -z "origin/$GOC"...HEAD | {
+            CAN=A
+            while IFS= read -r -d '' TT && IFS= read -r -d '' F; do
+              case "$F" in
+                packages/*|apps/remote-api/*|apps/web/app/*/workers/*|apps/web/app/*/providers/utils/*|apps/web/app/utils/workers.ts|apps/web/app/'(game)'/hooks/use-api-worker.ts|apps/web/app/instrumentation/*|apps/web/app/middleware/client-session-middleware.ts|apps/web/app/components/icons/*|apps/web/public/*|apps/web/scripts/*|apps/web/vite.config.ts|apps/web/react-router.config.ts|apps/web/netlify.toml|scripts/*|plugins/*|netlify/*|patches/*|.github/*|.agents/*|.codex/*|AGENTS.md|LICENSE*|NOTICE*|package.json|*/package.json|package-lock.json|.npmrc|biome.json|.oxlintrc.json|tsconfig.json|turbo.jsonc|lefthook.yml|assets/*|tests/fixtures/ban-luu/*)
+                  MUC=C;;
+                */__tests__/*|apps/web/app/tests/*|*.test.*|*.spec.*)
+                  MUC=A
+                  if [ "$TT" = "D" ]; then MUC=C; fi;;
+                *.md|docs/*) MUC=A;;
+                *) MUC=B;;
+              esac
+              if [[ "$MUC" > "$CAN" ]]; then CAN=$MUC; fi
+              if [ "$MUC" != "A" ]; then echo "$MUC: $F"; fi
+            done
+            echo "Mức cần: $CAN · Mức gắn: $GAN"
+            if [[ "$GAN" < "$CAN" ]]; then echo "::error::Nhãn muc:$GAN thấp hơn mức cần muc:$CAN"; exit 1; fi
+          }
+
+  tat-dinh:
+    name: Phát lại nhật ký lệnh (tất định) và bản lưu cũ
+    if: vars.BAT_TAT_DINH == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node-setup
+      # Codex thay hai lệnh dưới bằng lệnh thật sau cổng kỹ thuật.
+      - run: npx turbo run test:replay
+      - run: npx turbo run test:saves
+
+  e2e-mobile:
+    name: E2E khung điện thoại và PC
+    if: vars.BAT_E2E_MOBILE == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node-setup
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright test --project=mobile --project=desktop
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anh-e2e
+          path: test-results/
