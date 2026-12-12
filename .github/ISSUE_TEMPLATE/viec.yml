@@ -1,0 +1,56 @@
+name: Việc
+description: Một việc cho Codex hoặc Antigravity, vừa một PR
+labels: []
+body:
+  - type: textarea
+    id: muc-tieu
+    attributes:
+      label: Mục tiêu (một câu, theo góc nhìn người chơi)
+    validations:
+      required: true
+  - type: textarea
+    id: tieu-chi
+    attributes:
+      label: Tiêu chí chấp nhận (kiểm được mà không cần đọc code)
+      placeholder: "- Trên điện thoại 360 px, bấm ... thì thấy ..."
+    validations:
+      required: true
+  - type: textarea
+    id: pham-vi
+    attributes:
+      label: Phạm vi (được sửa thư mục nào, không được sửa gì)
+    validations:
+      required: true
+  - type: dropdown
+    id: chu
+    attributes:
+      label: Chủ
+      options:
+        - Codex
+        - Antigravity
+        - Chia đôi (ghi rõ phần mỗi bên ở Phạm vi)
+    validations:
+      required: true
+  - type: dropdown
+    id: muc-mo-hinh
+    attributes:
+      label: Mức mô hình (bảng mục 3.3 của quy trình)
+      options:
+        - Nhẹ (Luna / Hydrogen)
+        - Vừa (Sol / Neon Medium, Orchestrator hoặc Sonnet 5.5)
+        - Cao (Astra Max / Neon High hoặc Opus 5.5)
+        - Rất cao (Astra Ultra trên Cloud / Carbon High hoặc Extra)
+    validations:
+      required: true
+  - type: checkboxes
+    id: giay-phep
+    attributes:
+      label: Rủi ro giấy phép
+      options:
+        - label: Đụng hình, âm thanh, phông chữ
+        - label: Đụng tên hoặc chữ người chơi thấy
+        - label: Thêm gói npm
+  - type: textarea
+    id: dac-ta
+    attributes:
+      label: Đặc tả hoặc liên kết đặc tả, ADR

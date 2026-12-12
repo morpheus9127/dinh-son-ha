@@ -1,0 +1,26 @@
+# Cấu hình Codex cho repo này.
+# Mã mô hình và mức suy luận đã kiểm bằng `codex debug models` (12/12/2026).
+# Việc code hằng ngày dùng GPT-6.2 Sol ở mức vừa.
+
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+# Kiến trúc, lưu/tải phức tạp, soát quan trọng: codex --profile nang
+[profiles.nang]
+model = "gpt-6.2-astra"
+model_reasoning_effort = "max"
+
+# Chỉ cho cổng kỹ thuật, kiến trúc nhiều người chơi/PvP, soát bảo mật máy chủ: codex --profile rat-nang
+[profiles.rat-nang]
+model = "gpt-6.2-astra"
+model_reasoning_effort = "ultra"
+
+# Đổi tên hàng loạt, trích chuỗi, việc nhẹ: codex --profile nhe
+[profiles.nhe]
+model = "gpt-6-luna"
+model_reasoning_effort = "low"

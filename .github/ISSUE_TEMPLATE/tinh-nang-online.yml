@@ -1,0 +1,60 @@
+name: Tính năng online
+description: Bắt buộc cho mọi tính năng có máy chủ, tài khoản, xếp hạng hoặc nhiều người chơi
+labels: ["online"]
+body:
+  - type: dropdown
+    id: bac
+    attributes:
+      label: Bậc online
+      options:
+        - "0: Chơi đơn, chia sẻ ảnh chiến báo"
+        - "1: Thử thách tuần, giải đấu nhóm 20 người"
+        - "2: Phòng bạn bè 4–16 người"
+        - "3: Hợp tác đánh AI hoặc sự kiện chung"
+        - "4: Mùa PvP tốc chiến"
+    validations:
+      required: true
+  - type: textarea
+    id: muc-tieu
+    attributes:
+      label: Mục tiêu và tiêu chí chấp nhận
+    validations:
+      required: true
+  - type: textarea
+    id: dong-co
+    attributes:
+      label: 1. Người chơi được gì nếu gian lận tính năng này?
+    validations:
+      required: true
+  - type: textarea
+    id: cach-gian-lan
+    attributes:
+      label: 2. Họ gian lận bằng cách nào? (sửa bản lưu, gói tin, nhiều tài khoản, bot, thông đồng, mất kết nối)
+    validations:
+      required: true
+  - type: textarea
+    id: may-chu
+    attributes:
+      label: 3. Máy chủ kiểm và tính gì? Máy người chơi chỉ gửi những lệnh nào?
+    validations:
+      required: true
+  - type: checkboxes
+    id: cam
+    attributes:
+      label: 4. Xác nhận
+      options:
+        - label: Không có gì quy ra tiền, không mua bán hay trao đổi vật phẩm giữa người chơi, không giải thưởng thật
+          required: true
+  - type: dropdown
+    id: luat-su
+    attributes:
+      label: 5. Ý kiến luật sư cho bậc này
+      options:
+        - Chưa có (chỉ làm phần chạy nội bộ, không bật công khai)
+        - Đã có ý kiến luật sư (dán tóm tắt bên dưới)
+    validations:
+      required: true
+  - type: textarea
+    id: ket-qua-soat
+    attributes:
+      label: Kết quả skill soat-chong-gian-lan (bên không thiết kế chạy)
